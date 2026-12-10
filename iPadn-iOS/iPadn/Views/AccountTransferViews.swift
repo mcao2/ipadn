@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Optional-password full backup export sheet including cookies, tokens, passwords, and device identity.
+/// Password-protected full backup export sheet including cookies, tokens, passwords, and device identity.
 struct BackupExportSheet: View {
     let accountCount: Int
     let signedInCount: Int
@@ -23,7 +23,7 @@ struct BackupExportSheet: View {
     }
 
     private var canSubmit: Bool {
-        password.isEmpty || password == confirmPassword
+        !password.isEmpty && password == confirmPassword
     }
 
     var body: some View {
@@ -47,7 +47,7 @@ struct BackupExportSheet: View {
                 }
 
                 Section {
-                    SecureField("设置加密密码（留空则明文导出）", text: $password)
+                    SecureField("设置加密密码（必填）", text: $password)
                         .textInputAutocapitalization(.never)
                         .autocorrectionDisabled()
                         .textContentType(.oneTimeCode)
@@ -77,11 +77,9 @@ struct BackupExportSheet: View {
                             .foregroundStyle(.red)
                     }
                 } header: {
-                    Text("文件保护（可选）")
+                    Text("文件保护（必填）")
                 } footer: {
-                    Text(password.isEmpty
-                         ? "留空将直接导出明文 JSON（含 Cookie、登录令牌与账号密码），请仅保存在安全可信的位置。"
-                         : "将使用 AES-256-GCM 加密整个备份文件，导入时需要输入此密码解锁。")
+                    Text("将使用 AES-256-GCM 加密整个备份文件，导入时需要输入此密码解锁。")
                 }
             }
             .navigationTitle("导出备份")
@@ -91,10 +89,10 @@ struct BackupExportSheet: View {
                     Button("取消", action: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(password.isEmpty ? "直接导出" : "加密并导出") {
+                    Button("加密并导出") {
                         localError = nil
                         do {
-                            let url = try onExport(password.isEmpty ? nil : password)
+                            let url = try onExport(password)
                             onPreparedFile(url)
                         } catch {
                             localError = error.localizedDescription

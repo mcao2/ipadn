@@ -2813,8 +2813,11 @@ final class ToolStore: ObservableObject {
 
     /// Writes settings, followed apps with their price records, kept
     /// versions, recent searches, full Apple account sessions (including cookies/tokens/passwords),
-    /// device GUID, and StoreProof records to a file (optionally password-encrypted with AES-256-GCM).
+    /// device GUID, and StoreProof records to a file (password-encrypted with AES-256-GCM).
     func exportBackup(password: String? = nil) throws -> URL {
+        guard let password, !password.isEmpty else {
+            throw ToolError.message(AppText.text("请设置备份密码：备份包含账号凭据，不能明文导出。"))
+        }
         let flushedAccounts = apple.flushedAccountsForBackup()
         let sessions = AccountBackupService.sessions(from: flushedAccounts)
         let proofs = StoreProofStore.load().filter { !$0.value.identifier.isEmpty }
