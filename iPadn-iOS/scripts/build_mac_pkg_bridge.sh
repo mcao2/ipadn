@@ -33,11 +33,22 @@ test "$(git -C ipatool rev-parse HEAD)" = "$IPATOOL_COMMIT"
 patch -d ipatool -p1 < "$project_root/scripts/ipatool-guest-timeout.patch"
 
 SDKROOT="$(xcrun --sdk iphoneos --show-sdk-path)"
-CC="$(xcrun --sdk iphoneos --find clang)"
+CLANG="$(xcrun --sdk iphoneos --find clang)"
+# Unicorn's CMake probes compiler macros without passing the iOS target.
+# On an Intel host that reports x86_64 and adds -mcx16, which is invalid for
+# the arm64 iOS target. Pin every compiler invocation to the iOS target.
+CC_WRAPPER="$work/clang-ios"
+cat > "$CC_WRAPPER" <<EOF
+#!/bin/sh
+exec "$CLANG" -target arm64-apple-ios$DEPLOYMENT_TARGET -isysroot "$SDKROOT" "\$@"
+EOF
+chmod +x "$CC_WRAPPER"
+CC="$CC_WRAPPER"
 export SDKROOT CC IPHONEOS_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET"
 
 cmake -S unicorn -B unicorn-build \
   -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT="$SDKROOT" \
+  -DCMAKE_C_COMPILER="$CC" \
   -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET="$DEPLOYMENT_TARGET" \
   -DCMAKE_C_FLAGS="-target arm64-apple-ios$DEPLOYMENT_TARGET" \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=OFF \
