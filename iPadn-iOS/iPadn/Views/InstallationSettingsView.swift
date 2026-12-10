@@ -51,7 +51,6 @@ struct InstallationSettingsView: View {
             // language; the section below each one gives the full name.
             Section {
                 Picker("安装方式", selection: method) {
-                    Text("安装方式·一键").tag(Method.automatic)
                     if NativeInstaller.isAvailable { Text("安装方式·原生").tag(Method.native) }
                     Text("安装方式·证书").tag(Method.localCertificate)
                     Text("安装方式·代理").tag(Method.proxy)
@@ -95,13 +94,6 @@ struct InstallationSettingsView: View {
                                 .accessibilityIdentifier("installation.pairing-cancel")
                         }
                     }
-                }
-            } else if store.settings.automaticInstallation {
-                Section {
-                    Label("无需描述文件或证书", systemImage: "checkmark.seal")
-                    Label("安装包不会离开这台设备", systemImage: "iphone")
-                } header: { Text("一键安装（推荐）") } footer: {
-                    Text("安装时需要联网。安装完成前请勿退出 iPadn。使用代理工具时，请为 api.palera.in 添加直连（DIRECT）规则。")
                 }
             } else if store.settings.localInstallation {
                 Section {

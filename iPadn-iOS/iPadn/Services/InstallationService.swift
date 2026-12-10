@@ -40,19 +40,11 @@ final class InstallationService: ObservableObject {
         keepServingInBackground()
         return url
     }
-    /// One-tap installation. installd only requires the *manifest* to be
-    /// HTTPS; the package itself may come over plain HTTP. The IPA is served
-    /// from this device on 127.0.0.1 and a public manifest generator returns
-    /// a manifest pointing at it, so no certificate, profile or server setup
-    /// is needed. Only name, bundle ID, version and the local URL leave the
-    /// device; the IPA never does.
+    /// One-tap installation is disabled in this self-use build: it sent
+    /// bundle metadata to a third-party manifest service. Use the local
+    /// certificate path instead.
     func automaticInstallURL(job: DownloadJob, file: URL) async throws -> URL {
-        let server = LoopbackServer()
-        try await server.start()
-        let packageURL = try server.register(file)
-        let url = try ManifestBuilder.externalInstallURL(app: job.app, packageURL: packageURL)
-        keepHosting(server)
-        return url
+        throw ToolError.message(AppText.text("一键安装已禁用，请使用本机证书安装。"))
     }
 
     func localInstallURL(job: DownloadJob, file: URL, host: String, icon: URL? = nil) async throws -> URL {

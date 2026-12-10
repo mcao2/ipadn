@@ -436,18 +436,15 @@ struct ToolSettings: Codable, Equatable {
     /// 2 once the appearance default is following the system (1.7.0 saved its dark default).
     var appearanceSchema = 2
     var plistServer = ""
-    /// One-tap installation through the public loopback certificate (default).
-    var automaticInstallation = true
+    /// One-tap installation is disabled in this self-use build.
+    var automaticInstallation = false
     var localInstallation = true
     var localInstallHost = ManifestBuilder.defaultLocalHost
     /// Install through the system installer over a loopback VPN and a pairing
     /// file, keeping the App Store purchase record. Takes precedence when on.
     var nativeInstallation = false
-    var versionSources: [VersionSource] = [
-        VersionSource(name: "Timbrd", urlTemplate: "https://api.timbrd.com/apple/app-version/index.php?id={id}", containerKey: "", reverse: true),
-        VersionSource(name: "Bilin", urlTemplate: "https://apis.bilin.eu.org/history/{id}", containerKey: "data", reverse: false),
-        VersionSource.iosDump
-    ]
+    /// Third-party history providers are disabled in this self-use build.
+    var versionSources: [VersionSource] = []
     /// 2 once the iosdump source was offered to lists saved before it existed.
     var versionSourcesSchema = 2
 
@@ -511,15 +508,17 @@ struct ToolSettings: Codable, Equatable {
         plistServer = try values.decodeIfPresent(String.self, forKey: .plistServer) ?? plistServer
         localInstallation = try values.decodeIfPresent(Bool.self, forKey: .localInstallation) ?? plistServer.isEmpty
         localInstallHost = ManifestBuilder.migratedLocalHost(try values.decodeIfPresent(String.self, forKey: .localInstallHost) ?? localInstallHost)
-        automaticInstallation = try values.decodeIfPresent(Bool.self, forKey: .automaticInstallation) ?? automaticInstallation
+        // This build never uses the third-party one-tap manifest service.
+        automaticInstallation = false
+        if plistServer.isEmpty { localInstallation = true }
         nativeInstallation = try values.decodeIfPresent(Bool.self, forKey: .nativeInstallation) ?? nativeInstallation
         let decodedSources = try values.decodeIfPresent([VersionSource].self, forKey: .versionSources) ?? versionSources
         var seenSourceIDs = Set<UUID>()
-        versionSources = decodedSources.filter { seenSourceIDs.insert($0.id).inserted }
-        // Lists saved before iosdump was a default get it once; removing it later sticks.
-        if (try values.decodeIfPresent(Int.self, forKey: .versionSourcesSchema) ?? 1) < 2,
-           !versionSources.contains(where: { $0.url(for: "1")?.host == VersionSource.iosDump.url(for: "1")?.host }) {
-            versionSources.append(VersionSource.iosDump)
+        let blockedHosts: Set<String> = ["api.timbrd.com", "apis.bilin.eu.org", "iosdump.apdoilaan.work"]
+        versionSources = decodedSources.filter { source in
+            guard seenSourceIDs.insert(source.id).inserted else { return false }
+            guard let host = source.url(for: "1")?.host?.lowercased() else { return true }
+            return !blockedHosts.contains(host)
         }
         versionSourcesSchema = 2
     }

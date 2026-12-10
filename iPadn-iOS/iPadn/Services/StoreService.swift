@@ -773,7 +773,7 @@ actor VersionService {
     func thirdParty(_ appID: String, sources: [VersionSource], force: Bool = false) async throws -> [AppVersion] {
         guard !appID.isEmpty, appID.allSatisfy({ $0.isASCII && $0.isNumber }) else { throw ToolError.message(AppText.text("App ID 必须是数字")) }
         let enabled = sources.filter(\.enabled)
-        guard !enabled.isEmpty else { throw ToolError.message(AppText.text("请在设置中启用至少一个版本来源")) }
+        guard !enabled.isEmpty else { return [] }
         let key = Self.cacheKey(appID: appID, enabledSources: enabled)
         if !force, let entry = cache[key] {
             let ttl: TimeInterval = entry.complete == false ? 10 * 60 : 24 * 3600
